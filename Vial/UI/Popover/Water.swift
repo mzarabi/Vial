@@ -7,6 +7,8 @@ import SwiftUI
 struct Water: View {
     let level: Double
     let color: Color
+    /// How much of the liquid has run out, 0...1. It follows at once, without the spring.
+    var drained = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var simulator = WaterSimulator()
 
@@ -23,13 +25,16 @@ struct Water: View {
     }
 
     private func liquid(level: Double, phase: Double, amplitude: Double) -> some View {
-        ZStack {
+        let level = level * (1 - drained)
+        return ZStack {
             WaterShape(level: level, phase: phase, amplitude: amplitude)
                 .fill(LinearGradient(colors: [color.opacity(0.55), color.opacity(0.2)], startPoint: .top, endPoint: .bottom))
             WaterShape(level: level, phase: phase, amplitude: amplitude, closed: false)
                 .stroke(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.15)], startPoint: .leading, endPoint: .trailing),
                         style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
+        // An empty vial still has its swell, so that sinks out through the bottom too.
+        .offset(y: drained * 12)
     }
 }
 

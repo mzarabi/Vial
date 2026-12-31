@@ -26,6 +26,7 @@ struct ProcessReaderTests {
         #expect(app.id == "/Applications/T3 Code (Beta).app")
         #expect(abs(app.cpu - 0.0391) < 0.0001)
         #expect(app.memory == (325_104 + 91_008) * 1024)
+        #expect(app.processCount == 2)
         let server = try #require(entries.first { $0.name == "WindowServer" })
         #expect(!server.isApp)
     }

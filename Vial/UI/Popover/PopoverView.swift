@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The popover: one glass card with everything on it, so nothing needs a second click. The window
-/// follows the card's height, which only changes with how many apps each tower lists.
+/// The popover: one glass card with everything on it. Clicking a tower grows it into its detail
+/// page, at the overview's size, so the window never moves between pages. The card's height only
+/// changes with how many apps each tower lists.
 struct PopoverView: View {
     static let padding: CGFloat = 16
     static let width: CGFloat = 360
@@ -10,9 +11,32 @@ struct PopoverView: View {
     let model: AppModel
     /// The height the card is, padding included, so the window can make room.
     var onHeightChange: (CGFloat) -> Void = { _ in }
+    /// The tower whose detail page is showing. The view is rebuilt on each open, so the popover
+    /// always opens on the overview.
+    @State var page: MetricKind?
+    /// Where the clicked tower is, for its page to grow out of and shrink back into.
+    @State private var source = CGRect.zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Overview(model: model)
+        // The overview stays in the layout while hidden: it's what gives the card its size.
+        Overview(model: model, expanded: page) { kind, frame in
+            source = frame
+            page = kind
+        }
+        .opacity(page == nil ? 1 : 0)
+        // Out of the way before the tower has grown, and back as it shrinks.
+        .animation(page == nil ? .easeIn(duration: 0.18).delay(0.12) : .easeOut(duration: 0.12), value: page)
+        .allowsHitTesting(page == nil)
+        .accessibilityHidden(page != nil)
+        .overlay {
+            if let page {
+                DetailPage(kind: page, store: model.store) { self.page = nil }
+                    .transition(.modifier(active: Expand(kind: page, store: model.store, source: source, progress: 0),
+                                          identity: Expand(kind: page, store: model.store, source: source, progress: 1)))
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: Expand.duration), value: page)
             .modifier(PageHeight { onHeightChange(($0 + Self.padding * 2).rounded()) })
             .environment(\.vialAccent, model.store.accent.color)
             .padding(Self.padding)

@@ -53,7 +53,7 @@ private struct AppRow: View {
 
 /// App icons are looked up once each; the list refreshes every 2 s. A process outside an
 /// app gets the system's icon for its executable.
-private enum IconCache {
+enum IconCache {
     private static var icons: [String: NSImage] = [:]
 
     static func icon(for path: String) -> NSImage {

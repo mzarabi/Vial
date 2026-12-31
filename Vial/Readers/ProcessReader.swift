@@ -10,6 +10,7 @@ nonisolated struct ProcessEntry: Sendable, Equatable, Identifiable {
     var cpu: Double
     /// Resident memory in bytes, summed over the app's processes.
     var memory: UInt64
+    var processCount = 1
 }
 
 /// Lists what's using the CPU and memory.
@@ -68,7 +69,8 @@ nonisolated enum ProcessReader {
         var entries: [String: ProcessEntry] = [:]
         for line in lines {
             let (id, name, isApp) = identity(of: line.path)
-            var entry = entries[id] ?? ProcessEntry(id: id, name: name, isApp: isApp, cpu: 0, memory: 0)
+            var entry = entries[id] ?? ProcessEntry(id: id, name: name, isApp: isApp, cpu: 0, memory: 0, processCount: 0)
+            entry.processCount += 1
             entry.cpu += line.cpu / 100 / Double(max(cores, 1))
             entry.memory += line.rss * 1024
             entries[id] = entry

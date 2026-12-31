@@ -21,7 +21,7 @@
 ▯▮         orange or red, on the tube that needs you, only when something does
 ```
 
-Click the tubes and a popover opens with everything on one screen: CPU and memory as two tall towers whose liquid rises to the load, each listing the apps using the most, then a network card, then temperature and free disk space. There's nothing more to click. Right-click the tubes for Settings.
+Click the tubes and a popover opens with everything on one screen: CPU and memory as two tall towers whose liquid rises to the load, each listing the apps using the most, then a network card, then temperature and free disk space. Click a tower and it grows to fill the popover, with a graph, a breakdown of the number and a scrolling list of apps. Esc or the back arrow returns. Right-click the tubes for Settings.
 
 ## Why Vial
 

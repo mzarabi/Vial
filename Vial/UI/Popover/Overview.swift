@@ -4,14 +4,20 @@ import SwiftUI
 /// each listing the apps using the most, then network, then temperature and free disk space.
 struct Overview: View {
     let model: AppModel
+    /// The tower that has grown into its page. That page draws its surface meanwhile.
+    var expanded: MetricKind?
+    /// The tower clicked, and where it is within the overview.
+    var onSelect: (MetricKind, CGRect) -> Void = { _, _ in }
+
+    static let space = "overview"
 
     private var store: MetricsStore { model.store }
 
     var body: some View {
         VStack(spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                Tower(kind: .cpu, store: store)
-                Tower(kind: .memory, store: store)
+                Tower(kind: .cpu, store: store, shown: expanded != .cpu) { onSelect(.cpu, $0) }
+                Tower(kind: .memory, store: store, shown: expanded != .memory) { onSelect(.memory, $0) }
             }
             .fixedSize(horizontal: false, vertical: true)
             NetworkCard(store: store)
@@ -22,10 +28,16 @@ struct Overview: View {
                      summary: store.summary(for: .disk), fraction: store.disk?.fraction ?? 0)
             }
         }
+        .coordinateSpace(.named(Self.space))
     }
 }
 
 extension MetricsStore {
+    /// Where the liquid stands in a tower, and in the page it grows into.
+    func towerLevel(_ kind: MetricKind) -> Double {
+        max((kind == .cpu ? cpu?.total : memory?.fraction) ?? 0, TubeLevel.sliver)
+    }
+
     /// How full a temperature bar is: 30 °C is a cold Mac and 100 °C is the limit. Without
     /// sensors, the thermal state.
     var temperatureFraction: Double {
@@ -51,17 +63,25 @@ private struct Tower: View {
     @Environment(\.vialAccent) private var accent
     let kind: MetricKind
     let store: MetricsStore
-
-    private var level: Double { (kind == .cpu ? store.cpu?.total : store.memory?.fraction) ?? 0 }
+    let shown: Bool
+    let open: (CGRect) -> Void
+    @State private var hovering = false
+    @State private var frame = CGRect.zero
 
     var body: some View {
         let summary = store.summary(for: kind)
         let color = summary.tint ?? accent
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(kind.title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text(kind.title)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .opacity(hovering ? 1 : 0.4)
+                        .accessibilityHidden(true)
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
                 Text(summary.value)
                     .font(.system(size: 34, weight: .semibold))
                     .monospacedDigit()
@@ -78,11 +98,29 @@ private struct Tower: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background { Water(level: max(level, TubeLevel.sliver), color: color) }
-        .card()
+        .background {
+            ZStack {
+                Color.primary.opacity(hovering ? 0.05 : 0)
+                Water(level: store.towerLevel(kind), color: color)
+            }
+            .opacity(shown ? 1 : 0)
+            .animation(surfaceReturn, value: shown)
+        }
+        .card(shown: shown, animation: surfaceReturn)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Overview.space)) } action: { frame = $0 }
+        .contentShape(.rect(cornerRadius: 18))
+        .onHover { hovering = $0 }
+        .onTapGesture { open(frame) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(kind.title)
         .accessibilityValue(summary.spoken)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default) { open(frame) }
+    }
+
+    /// The surface goes at once when the page takes it over, and comes back when the page lands.
+    private var surfaceReturn: Animation? {
+        shown ? .linear(duration: 0.01).delay(Expand.duration) : nil
     }
 }
 
@@ -172,9 +210,13 @@ private struct Chip: View {
 private extension View {
     /// The look every card shares: a faint fill and a hairline edge, drawn on the popover's glass
     /// rather than as more glass. Whatever is drawn behind the content is clipped to the shape.
-    func card() -> some View {
-        background(.primary.opacity(0.05))
+    func card(shown: Bool = true, animation: Animation? = nil) -> some View {
+        background(Color.primary.opacity(shown ? 0.05 : 0).animation(animation, value: shown))
             .clipShape(.rect(cornerRadius: 18))
-            .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.14), lineWidth: 1) }
+            .overlay {
+                RoundedRectangle(cornerRadius: 18)
+                    .strokeBorder(.primary.opacity(shown ? 0.14 : 0), lineWidth: 1)
+                    .animation(animation, value: shown)
+            }
     }
 }

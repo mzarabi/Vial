@@ -7,6 +7,12 @@ nonisolated enum Format {
         "\(Int((min(max(fraction, 0), 1) * 100).rounded()))%"
     }
 
+    /// A percentage with a decimal below 10%, to tell apart the many apps using very little.
+    static func finePercent(_ fraction: Double) -> String {
+        let value = min(max(fraction, 0), 1) * 100
+        return value < 9.95 ? String(format: "%.1f%%", value) : percent(fraction)
+    }
+
     /// Bytes (or bits) per second in at most four characters, using decimal units: "0K", "8.4K",
     /// "340K", "1.2M", "12G".
     static func compactRate(_ bytesPerSecond: Double, unit: NetworkUnit = .bytes) -> String {
