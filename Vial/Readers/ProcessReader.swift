@@ -21,18 +21,27 @@ nonisolated struct ProcessEntry: Sendable, Equatable, Identifiable {
 /// so Vial runs it, only while a CPU or Memory page is open. One run takes about 30 ms.
 nonisolated enum ProcessReader {
     static func read() async -> [ProcessEntry]? {
+        await lines().map { group($0, cores: ProcessInfo.processInfo.activeProcessorCount) }
+    }
+
+    static func lines() async -> [Line]? {
+        // -ww: never cut long paths short, or an app's helpers could lose their ".app/".
+        await output(of: "/bin/ps", ["-A", "-ww", "-o", "pid=,%cpu=,rss=,comm="]).map(parse)
+    }
+
+    /// A tool's output, or nil when it fails. It runs off the main thread.
+    static func output(of tool: String, _ arguments: [String]) async -> String? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
-                continuation.resume(returning: runPS().map { group(parse($0), cores: ProcessInfo.processInfo.activeProcessorCount) })
+                continuation.resume(returning: run(tool, arguments))
             }
         }
     }
 
-    private static func runPS() -> String? {
+    private static func run(_ tool: String, _ arguments: [String]) -> String? {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/ps")
-        // -ww: never cut long paths short, or an app's helpers could lose their ".app/".
-        process.arguments = ["-A", "-ww", "-o", "pid=,%cpu=,rss=,comm="]
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
@@ -46,7 +55,7 @@ nonisolated enum ProcessReader {
         return process.terminationStatus == 0 ? String(decoding: data, as: UTF8.self) : nil
     }
 
-    struct Line: Equatable {
+    struct Line: Equatable, Sendable {
         var pid: Int32
         /// Percent of one core, as ps reports it (can exceed 100).
         var cpu: Double

@@ -11,7 +11,7 @@ final class Sampler {
     private var lastSample: ContinuousClock.Instant?
     private var displaysAsleep = false
 
-    /// While the popover is open it lists processes for the CPU and Memory towers, which costs a
+    /// While the popover is open it lists processes for the CPU and Memory towers and pages, which costs a
     /// `ps` run every 2 s, so it's only done then.
     var popoverOpen = false {
         didSet {

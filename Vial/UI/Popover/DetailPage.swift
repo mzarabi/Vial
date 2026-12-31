@@ -1,33 +1,46 @@
 import SwiftUI
 
-/// What a tower grows into: its history, what the number is made of, and a long list of apps, in
-/// one card the size of the overview. The list scrolls within it. `Expand` draws the card.
+/// What a card grows into: its history, what the number is made of, and mostly a list of apps,
+/// in one card the size of the overview. Lists scroll within it. `Expand` draws the card.
 struct DetailPage: View {
-    /// More than anyone scrolls through; the rest of the processes use next to nothing.
-    private static let listed = 50
-
     @Environment(\.vialAccent) private var accent
     let kind: MetricKind
     let store: MetricsStore
     let back: () -> Void
+    /// Only read for the Temperature page.
+    @State private var heat: Heat?
+
+    private var color: Color { store.summary(for: kind).tint ?? accent }
 
     var body: some View {
-        let summary = store.summary(for: kind)
         VStack(spacing: 12) {
             Group {
-                header(summary)
-                history(color: summary.tint ?? accent)
+                header
+                top
                 Divider()
             }
             .padding(.horizontal, 14)
-            // Edge to edge, so the scroller runs in the margin instead of over the figures.
-            apps
+            // Edge to edge, so a scroller runs in the margin instead of over the figures.
+            bottom
         }
         .padding(.top, 14)
+        .task {
+            guard kind == .temperature else { return }
+            while !Task.isCancelled {
+                heat = await HeatReader.shared.read()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
     }
 
-    private func header(_ summary: MetricSummary) -> some View {
-        HStack(spacing: 8) {
+    private var header: some View {
+        let summary = store.summary(for: kind)
+        // "57% High" reads well either way round; "free 219 GB" and "↑ ↓" don't.
+        let trailing = kind == .disk || kind == .network
+        let subvalue = summary.subvalue.map {
+            Text($0).font(.callout).foregroundStyle(.secondary)
+        }
+        return HStack(spacing: 8) {
             Button(action: back) {
                 Image(systemName: "chevron.left")
                     .font(.body.weight(.semibold))
@@ -43,166 +56,117 @@ struct DetailPage: View {
             Text(kind.title)
                 .font(.headline)
             Spacer()
-            if let subvalue = summary.subvalue {
-                Text(subvalue)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
+            if !trailing { subvalue }
             Text(summary.value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(summary.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+            if trailing { subvalue }
         }
+        .lineLimit(1)
     }
 
-    private func history(color: Color) -> some View {
-        let history = kind == .cpu ? store.cpuHistory : store.memoryHistory
-        let line = Sparkline(values: history.suffix(MetricsStore.historyLength), ceiling: 1,
-                             capacity: max(history.count, MetricsStore.sparkLength))
-        return VStack(alignment: .leading, spacing: 8) {
-            ZStack {
-                SparklineArea(line: line).fill(color.opacity(0.18))
-                line.stroke(color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
-            }
-            .frame(height: 48)
-            .overlay(alignment: .topLeading) {
-                Text(Format.span(history.span(last: history.count)))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            .accessibilityHidden(true)
-            HStack(spacing: 0) {
-                ForEach(stats, id: \.title) { stat in
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(stat.title)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        Text(stat.value)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .monospacedDigit()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-    }
+    // MARK: Above the line
 
-    private var stats: [(title: String, value: String)] {
+    @ViewBuilder private var top: some View {
         switch kind {
+        case .cpu:
+            VStack(spacing: 8) {
+                HistoryGraph(history: store.cpuHistory, color: color, ceiling: 1)
+                    .frame(height: 48)
+                StatRow(stats: cpuStats)
+            }
         case .memory:
-            let memory = store.memory
-            let format = { (bytes: UInt64?) in bytes.map(Format.bytes) ?? "–" }
-            return [("App", format(memory?.app)), ("Wired", format(memory?.wired)),
-                    ("Compressed", format(memory?.compressed)), ("Swap", format(memory?.swapUsed))]
-        default:
-            var load = 0.0
-            let hasLoad = getloadavg(&load, 1) == 1
-            return [("User", store.cpu.map { Format.percent($0.user) } ?? "–"),
-                    ("System", store.cpu.map { Format.percent($0.system) } ?? "–"),
-                    ("Load (1 min)", hasLoad ? String(format: "%.2f", load) : "–"),
-                    ("Cores", "\(ProcessInfo.processInfo.activeProcessorCount)")]
-        }
-    }
-
-    private var apps: some View {
-        ScrollView {
-            LazyVStack(spacing: 10) {
-                if let processes = store.processes {
-                    ForEach(ProcessReader.top(processes, by: kind, count: Self.listed)) { entry in
-                        DetailRow(entry: entry, kind: kind)
-                    }
-                } else {
-                    ProgressView()
-                        .controlSize(.small)
-                        .padding(.top, 20)
-                }
+            VStack(spacing: 8) {
+                HistoryGraph(history: store.memoryHistory, color: color, ceiling: 1)
+                    .frame(height: 48)
+                StatRow(stats: memoryStats)
             }
-            .padding([.horizontal, .bottom], 14)
-        }
-        // Keeps the scroller's end clear of the card's rounded corner.
-        .contentMargins(.bottom, 10, for: .scrollIndicators)
-        .frame(maxHeight: .infinity)
-    }
-}
-
-/// The card a tower becomes. At `progress` 0 it has the tower's frame and only its liquid, at 1
-/// it fills the overview and the liquid has drained away. Going back fills it again. The page is
-/// laid out at full size throughout and revealed as it grows.
-struct Expand: ViewModifier, Animatable {
-    static let duration = 0.45
-
-    let kind: MetricKind
-    let store: MetricsStore
-    let source: CGRect
-    var progress: Double
-
-    @Environment(\.vialAccent) private var accent
-
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        GeometryReader { proxy in
-            let rect = CGRect(x: source.minX * (1 - progress), y: source.minY * (1 - progress),
-                              width: source.width + (proxy.size.width - source.width) * progress,
-                              height: source.height + (proxy.size.height - source.height) * progress)
-            let shape = RoundedRectangle(cornerRadius: 18)
-            ZStack(alignment: .topLeading) {
-                ZStack {
-                    Color.primary.opacity(0.05)
-                    // Gone once the page is open, so nothing redraws behind the list.
-                    if progress < 1 {
-                        Water(level: store.towerLevel(kind), color: store.summary(for: kind).tint ?? accent,
-                              drained: progress)
-                    }
-                }
-                .clipShape(shape)
-                .overlay { shape.strokeBorder(.primary.opacity(0.14), lineWidth: 1) }
-                .frame(width: rect.width, height: rect.height)
-                .offset(x: rect.minX, y: rect.minY)
-                content
-                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-                    .opacity(min(max((progress - 0.4) / 0.6, 0), 1))
-                    .mask(alignment: .topLeading) {
-                        shape.frame(width: rect.width, height: rect.height).offset(x: rect.minX, y: rect.minY)
-                    }
+        case .temperature:
+            VStack(spacing: 8) {
+                HistoryGraph(history: store.temperatureHistory, color: color, ceiling: 100, bottom: 30)
+                    .frame(height: 48)
+                StatRow(stats: heatStats)
+            }
+        case .network:
+            VStack(spacing: 8) {
+                rateGraph("Download", store.downHistory, rate: store.network?.down)
+                    .frame(height: 48)
+                rateGraph("Upload", store.upHistory, rate: store.network?.up)
+                    .frame(height: 48)
+            }
+        case .disk:
+            VStack(spacing: 8) {
+                LevelBar(fraction: store.disk?.fraction ?? 0, color: color)
+                StatRow(stats: [("Used", diskSize(store.disk?.used)), ("Free", diskSize(store.disk?.free)),
+                                ("Total", diskSize(store.disk?.total))])
+                StatRow(stats: [("Reading", speed(store.diskActivity?.read)), ("Writing", speed(store.diskActivity?.write)),
+                                ("", "")])
             }
         }
     }
-}
 
-/// An app with the page's figure on the right, and under its name the other one.
-private struct DetailRow: View {
-    let entry: ProcessEntry
-    let kind: MetricKind
+    // MARK: Below the line
 
-    var body: some View {
-        let cpu = Format.finePercent(entry.cpu)
-        let memory = Format.bytes(entry.memory)
-        let other = kind == .memory ? "\(cpu) CPU" : memory
-        HStack(spacing: 8) {
-            Image(nsImage: IconCache.icon(for: entry.id))
-                .resizable()
-                .frame(width: 22, height: 22)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(entry.name)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .truncationMode(.middle)
-                Text(entry.processCount > 1 ? "\(other) · \(entry.processCount) processes" : other)
-                    .font(.system(size: 11))
+    @ViewBuilder private var bottom: some View {
+        switch kind {
+        case .cpu, .memory:
+            ProcessList(kind: kind, processes: store.processes)
+        case .temperature:
+            // The CPU page lists the busiest apps; this one says which part is warm.
+            HeatList(heat: heat)
+        case .network:
+            TrafficList(unit: store.networkUnit)
+        case .disk:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Biggest apps")
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, 14)
+                AppSizeList()
             }
-            .lineLimit(1)
-            Spacer(minLength: 8)
-            Text(kind == .memory ? memory : cpu)
-                .font(.system(size: 12.5, weight: .medium))
         }
-        .monospacedDigit()
-        .help(entry.id)
-        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Figures
+
+    private func rateGraph(_ title: String, _ history: History, rate: Double?) -> some View {
+        let unit = store.networkUnit
+        return HistoryGraph(history: history, color: color, floor: 10_000, title: title) { peak in
+            "\(rate.map { Format.rate($0, unit: unit) } ?? "–") · peak \(Format.rate(peak, unit: unit))"
+        }
+    }
+
+    private func speed(_ rate: Double?) -> String { rate.map { Format.rate($0) } ?? "–" }
+
+    private func degrees(_ value: Double?) -> String { value.map(Format.degrees) ?? "–" }
+
+    private func diskSize(_ bytes: UInt64?) -> String { bytes.map(Format.diskBytes) ?? "–" }
+
+    private var heatStats: [(String, String)] {
+        var stats = [("Average", degrees(store.temperature?.average)), ("Hottest", degrees(store.temperature?.hottest))]
+        if let watts = heat?.watts { stats.append(("Power", String(format: "%.1f W", watts))) }
+        if let fans = heat?.fans, !fans.isEmpty {
+            let speed = fans.reduce(0, +) / Double(fans.count)
+            stats.append((fans.count == 1 ? "Fan" : "Fans", speed < 1 ? "Off" : "\(Int(speed.rounded())) rpm"))
+        }
+        return stats
+    }
+
+    private var memoryStats: [(String, String)] {
+        let memory = store.memory
+        let format = { (bytes: UInt64?) in bytes.map(Format.bytes) ?? "–" }
+        return [("App", format(memory?.app)), ("Wired", format(memory?.wired)),
+                ("Compressed", format(memory?.compressed)), ("Swap", format(memory?.swapUsed))]
+    }
+
+    private var cpuStats: [(String, String)] {
+        var load = 0.0
+        let hasLoad = getloadavg(&load, 1) == 1
+        return [("User", store.cpu.map { Format.percent($0.user) } ?? "–"),
+                ("System", store.cpu.map { Format.percent($0.system) } ?? "–"),
+                ("Load (1 min)", hasLoad ? String(format: "%.2f", load) : "–"),
+                ("Cores", "\(ProcessInfo.processInfo.activeProcessorCount)")]
     }
 }

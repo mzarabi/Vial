@@ -31,7 +31,6 @@ final class MetricsStore {
     private(set) var downHistory = History(capacity: historyLength)
     private(set) var upHistory = History(capacity: historyLength)
     private(set) var temperatureHistory = History(capacity: historyLength)
-    private(set) var diskHistory = History(capacity: historyLength)
 
     /// `time` is seconds on a steady clock; tests pass their own.
     func apply(_ snapshot: Snapshot, at time: Double = ProcessInfo.processInfo.systemUptime) {
@@ -56,7 +55,6 @@ final class MetricsStore {
         if let disk = snapshot.disk { self.disk = disk }
         if let activity = snapshot.diskActivity {
             diskActivity = activity
-            diskHistory.append(activity.total, at: time)
         }
         let attention = attentionMonitor.update(time: time, cpu: snapshot.cpu?.total,
                                                 pressure: snapshot.memory?.pressure, thermal: snapshot.thermalState,

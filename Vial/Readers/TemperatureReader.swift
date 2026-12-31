@@ -30,7 +30,7 @@ nonisolated struct Temperature: Sendable, Equatable {
 /// matching keys, this returns nil and Vial falls back to the system's thermal state.
 nonisolated struct TemperatureReader {
     private var keys: [SMCKeyInfo]?
-    private static let floatType = fourCharCode("flt ")
+    static let floatType = fourCharCode("flt ")
 
     mutating func read() -> Temperature? {
         if keys == nil { keys = Self.discoverKeys() }
@@ -53,7 +53,7 @@ nonisolated struct TemperatureReader {
         return found
     }
 
-    private static func value(of info: SMCKeyInfo) -> Double? {
+    static func value(of info: SMCKeyInfo) -> Double? {
         var bytes = [UInt8](repeating: 0, count: 32)
         guard smc_read(info, &bytes) else { return nil }
         return Double(bytes.withUnsafeBytes { $0.loadUnaligned(as: Float32.self) })

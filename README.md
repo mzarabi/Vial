@@ -21,7 +21,7 @@
 ▯▮         orange or red, on the tube that needs you, only when something does
 ```
 
-Click the tubes and a popover opens with everything on one screen: CPU and memory as two tall towers whose liquid rises to the load, each listing the apps using the most, then a network card, then temperature and free disk space. Click a tower and it grows to fill the popover, with a graph, a breakdown of the number and a scrolling list of apps. Esc or the back arrow returns. Right-click the tubes for Settings.
+Click the tubes and a popover opens with everything on one screen: CPU and memory as two tall towers whose liquid rises to the load, each listing the apps using the most, then a network card, then temperature and free disk space. Click any card and it grows to fill the popover with more: graphs, a breakdown of the number, and a scrolling list: apps, or for temperature each part of the Mac. Esc or the back arrow returns. Right-click the tubes for Settings.
 
 ## Why Vial
 
@@ -60,9 +60,12 @@ Built in Swift and SwiftUI for macOS 26. Vial needs no permissions, makes no net
 | **CPU** | Mach `host_statistics` | The tower's number |
 | **Memory** | Mach `host_statistics64`, plus swap and the system's memory pressure | "Used" matches Activity Monitor |
 | **Temperature** | The SMC's CPU core sensors | Average and hottest core. Falls back to macOS's thermal state if no sensors are found |
+| **Parts, power and fans** | The SMC | Cores, graphics, storage and battery temperatures. Only on the Temperature page |
 | **Network** | 64-bit interface counters | Physical interfaces only, so VPN traffic isn't counted twice |
 | **Disk** | Finder's free space, IOKit for reads and writes | Decimal units, like Finder |
+| **App sizes** | Spotlight | The app itself, not its caches or documents. Only on the Disk page |
 | **Apps** | `/bin/ps` | Only while the popover is open |
+| **Apps' network use** | `/usr/bin/nettop` | Only while the Network page is open |
 
 The left tube's liquid shows CPU load and the right tube's shows memory "used", which sits high on a healthy Mac, so a high memory tube alone isn't an alert. Temperature has no tube of its own, since it mostly follows CPU. Alerts change the color of the tube they're about and don't move the liquid. The tubes only redraw while a level is changing, so they cost nothing at rest.
 
@@ -82,6 +85,7 @@ Opening Vial again from Finder or Spotlight also shows Settings. Vial has a Dock
 Vial needs no permissions and makes no network connections.
 
 - **Temperatures** come from the System Management Controller, which macOS doesn't document. Reading it needs no privileges. Vial looks for the CPU core sensors the first time it needs them, so if a future Mac names them differently, the row falls back to the thermal state rather than breaking.
+- **Apps' network use** comes from running `/usr/bin/nettop` every 2 seconds, only while the Network page is open. It reads counters on your Mac and connects nowhere.
 - **The app list** comes from running `/bin/ps`, because an app without admin rights can't read system processes directly. It runs every 2 seconds, only while the popover is open.
 
 ## Build from source

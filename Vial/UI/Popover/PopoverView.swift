@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The popover: one glass card with everything on it. Clicking a tower grows it into its detail
+/// The popover: one glass card with everything on it. Clicking a card grows it into its detail
 /// page, at the overview's size, so the window never moves between pages. The card's height only
 /// changes with how many apps each tower lists.
 struct PopoverView: View {
@@ -11,10 +11,10 @@ struct PopoverView: View {
     let model: AppModel
     /// The height the card is, padding included, so the window can make room.
     var onHeightChange: (CGFloat) -> Void = { _ in }
-    /// The tower whose detail page is showing. The view is rebuilt on each open, so the popover
+    /// The card whose detail page is showing. The view is rebuilt on each open, so the popover
     /// always opens on the overview.
     @State var page: MetricKind?
-    /// Where the clicked tower is, for its page to grow out of and shrink back into.
+    /// Where the clicked card is, for its page to grow out of and shrink back into.
     @State private var source = CGRect.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -25,7 +25,7 @@ struct PopoverView: View {
             page = kind
         }
         .opacity(page == nil ? 1 : 0)
-        // Out of the way before the tower has grown, and back as it shrinks.
+        // Out of the way before the card has grown, and back as it shrinks.
         .animation(page == nil ? .easeIn(duration: 0.18).delay(0.12) : .easeOut(duration: 0.12), value: page)
         .allowsHitTesting(page == nil)
         .accessibilityHidden(page != nil)

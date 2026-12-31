@@ -23,6 +23,16 @@ nonisolated struct History: Sendable {
         values.suffix(n)
     }
 
+    /// The newest run of values with no pause longer than `maxGap` seconds between two of
+    /// them, and how many seconds it covers.
+    func unbroken(maxGap: Double = 10) -> (values: [Double], span: Double) {
+        let times = times.suffix(count)
+        var start = max(times.count - 1, 0)
+        while start > 0, times[start] - times[start - 1] <= maxGap { start -= 1 }
+        let span = times.last.map { $0 - times[start] } ?? 0
+        return (values.suffix(times.count - start), span)
+    }
+
     /// Seconds between the oldest and newest of the newest `n` values.
     func span(last n: Int) -> Double {
         let recent = times.suffix(n)
