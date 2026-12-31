@@ -55,6 +55,18 @@ extension SettingsItem {
         subtitle: "How often the menu bar updates. With the popover open, it's always once a second.",
         keywords: "relaxed normal live interval refresh rate seconds battery")
 
+    static let menuBarStyle = SettingsItem(
+        tab: .menuBar, section: "Show", title: "CPU and memory",
+        keywords: "style tubes percent percentage numbers labels icon")
+    static let menuBarTemperature = SettingsItem(
+        tab: .menuBar, section: "Show", title: "Temperature",
+        subtitle: "The average CPU temperature, next to CPU and memory.",
+        keywords: "degrees heat thermal")
+    static let menuBarNetwork = SettingsItem(
+        tab: .menuBar, section: "Show", title: "Network speed",
+        subtitle: "Upload and download speed, next to CPU and memory.",
+        keywords: "traffic bandwidth")
+
     static let networkUnit = SettingsItem(
         tab: .menuBar, section: "Network", title: "Units",
         subtitle: "How network speeds are shown, in the menu bar and in the popover.",
@@ -91,7 +103,7 @@ extension SettingsItem {
         keywords: "glass clear frosted blur solid opaque transparent material")
 
     static let all: [SettingsItem] = [accent, alertPalette, popoverBackground,
-        launchAtLogin, updateSpeed, networkUnit,
+        launchAtLogin, menuBarStyle, menuBarTemperature, menuBarNetwork, updateSpeed, networkUnit,
         cpuSensitivity, memorySensitivity, alertsThermal, appCount,
     ]
 }

@@ -85,7 +85,7 @@ final class Sampler {
 
     /// Temperature and disk are only read when something on screen shows them.
     private var needs: ReadingNeeds {
-        ReadingNeeds(temperature: popoverOpen, disk: popoverOpen,
+        ReadingNeeds(temperature: popoverOpen || preferences.menuBarTemperature, disk: popoverOpen,
                      temperatureMaxAge: popoverOpen ? .seconds(2) : .seconds(6))
     }
 

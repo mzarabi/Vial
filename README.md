@@ -35,7 +35,7 @@ The CPU tube turns orange when the CPU averages above 85% over five seconds, and
 The CPU and Memory towers list the apps using the most (five by default), with their helper processes counted as the app (all of a browser's helpers show as the browser). System processes like WindowServer are included.
 
 **Light.**
-Vial uses under 0.5% of one CPU core and under 40 MB of memory. The process list is only read while you're looking at it, temperatures only when they're on screen or the Mac is running hot, and everything pauses while the displays sleep.
+Vial uses under 0.5% of one CPU core and under 40 MB of memory. The process list is only read while you're looking at it, temperatures only when they're on screen (including in the menu bar, if you turn that on) or the Mac is running hot, and everything pauses while the displays sleep.
 
 **Native and private.**
 Built in Swift and SwiftUI for macOS 26. Vial needs no permissions, makes no network connections and keeps its settings on your Mac.
@@ -74,7 +74,7 @@ The left tube's liquid shows CPU load and the right tube's shows memory "used", 
 | Page | What's in it |
 | --- | --- |
 | **General** | Open at login, and how many apps the CPU and Memory towers list (3, 5 or 10). |
-| **Menu Bar** | Network units (bytes or bits). Which alerts are on: busy CPU (above 75%, 85% or 95%), memory pressure and running hot. Update speed: Relaxed (5 s), Normal (2 s) or Live (1 s); with the popover open it's always every second. |
+| **Menu Bar** | How CPU and memory show (tubes, tubes with percentages beside or stacked, or labelled numbers), plus optional temperature and network speed. Network units (bytes or bits). Which alerts are on: busy CPU (above 75%, 85% or 95%), memory pressure and running hot. Update speed: Relaxed (5 s), Normal (2 s) or Live (1 s); with the popover open it's always every second. |
 | **Appearance** | Accent color, alert colors (orange and red, or yellow and magenta), popover background (Liquid Glass, frosted or solid). |
 | **About** | Version, source code, reporting an issue and the license. |
 

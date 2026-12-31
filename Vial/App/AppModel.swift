@@ -21,6 +21,9 @@ final class AppModel {
     private func syncStore() {
         withObservationTracking {
             store.networkUnit = preferences.networkUnit
+            store.menuBarStyle = preferences.menuBarStyle
+            store.menuBarTemperature = preferences.menuBarTemperature
+            store.menuBarNetwork = preferences.menuBarNetwork
             store.attentionConfig = preferences.attentionConfig
             store.appCount = preferences.appCount
             store.accent = preferences.accent

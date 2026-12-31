@@ -44,13 +44,14 @@ final class TubeDriver {
     private var animation: (TubeAnimation, start: ContinuousClock.Instant)?
     private var timer: Timer?
 
-    /// The levels to show. The first call draws them as they are, and a change glides to the new level.
+    var isAnimating: Bool { animation != nil }
+
+    /// The levels to show. A change from the previous ones glides there; the first are just kept.
     func show(cpu: Double, memory: Double) {
         let next = TubeMotion(cpu: cpu, memory: memory)
         guard let target else {
             self.target = next
             levels = next
-            onFrame?(next)
             return
         }
         guard next != target else { return }

@@ -5,6 +5,18 @@ struct MenuBarSettingsView: View {
 
     var body: some View {
         SettingsPage {
+            SettingsSection(title: "Show") {
+                SettingsRow(.menuBarStyle) {
+                    Picker("", selection: $preferences.menuBarStyle) {
+                        ForEach(MenuBarStyle.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .settingsMenu()
+                }
+                SettingsRow(.menuBarTemperature) { SettingsSwitch(isOn: $preferences.menuBarTemperature) }
+                SettingsRow(.menuBarNetwork) { SettingsSwitch(isOn: $preferences.menuBarNetwork) }
+            }
+
             SettingsSection(title: "Network") {
                 SettingsRow(.networkUnit) {
                     Picker("", selection: $preferences.networkUnit) {

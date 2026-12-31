@@ -48,6 +48,23 @@ enum NetworkUnit: String, CaseIterable, Identifiable {
     }
 }
 
+/// How the menu bar item shows CPU and memory.
+enum MenuBarStyle: String, CaseIterable, Identifiable {
+    case tubes, tubesPercent, tubesStacked, numbers
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .tubes: "Tubes"
+        case .tubesPercent: "Tubes and percentages"
+        case .tubesStacked: "Tubes, stacked percentages"
+        case .numbers: "Labelled numbers"
+        }
+    }
+
+    var showsTubes: Bool { self != .numbers }
+    var showsPercent: Bool { self != .tubes }
+}
+
 /// How busy the CPU has to stay before the tube asks for attention.
 enum CPUSensitivity: String, CaseIterable, Identifiable {
     case relaxed, normal, sensitive
@@ -130,6 +147,9 @@ enum PopoverBackground: String, CaseIterable, Identifiable {
 final class Preferences {
     private let defaults: UserDefaults
 
+    var menuBarStyle: MenuBarStyle { didSet { defaults.set(menuBarStyle.rawValue, forKey: "menuBarStyle") } }
+    var menuBarTemperature: Bool { didSet { defaults.set(menuBarTemperature, forKey: "menuBarTemperature") } }
+    var menuBarNetwork: Bool { didSet { defaults.set(menuBarNetwork, forKey: "menuBarNetwork") } }
     var speed: UpdateSpeed { didSet { defaults.set(speed.rawValue, forKey: "speed") } }
     var networkUnit: NetworkUnit { didSet { defaults.set(networkUnit.rawValue, forKey: "networkUnit") } }
     var cpuSensitivity: CPUSensitivity { didSet { defaults.set(cpuSensitivity.rawValue, forKey: "cpuSensitivity") } }
@@ -151,6 +171,9 @@ final class Preferences {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         LegacyDefaults.migrate(into: defaults)
+        menuBarStyle = defaults.string(forKey: "menuBarStyle").flatMap(MenuBarStyle.init) ?? .tubes
+        menuBarTemperature = defaults.bool(forKey: "menuBarTemperature")
+        menuBarNetwork = defaults.bool(forKey: "menuBarNetwork")
         speed = defaults.string(forKey: "speed").flatMap(UpdateSpeed.init) ?? .normal
         networkUnit = defaults.string(forKey: "networkUnit").flatMap(NetworkUnit.init) ?? .bytes
         cpuSensitivity = defaults.string(forKey: "cpuSensitivity").flatMap(CPUSensitivity.init) ?? .normal

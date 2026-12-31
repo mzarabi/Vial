@@ -23,6 +23,9 @@ final class MetricsStore {
     private var attentionMonitor = AttentionMonitor()
     /// Settings that change how readings are shown or judged; `AppModel` keeps them current.
     var networkUnit = NetworkUnit.bytes
+    var menuBarStyle = MenuBarStyle.tubes
+    var menuBarTemperature = false
+    var menuBarNetwork = false
     var attentionConfig = AttentionConfig()
     var appCount = 5
     var accent = AccentChoice.system
@@ -72,6 +75,11 @@ final class MetricsStore {
 
     var smoothedDown: Double? {
         let recent = downHistory.suffix(3)
+        return recent.isEmpty ? nil : recent.reduce(0, +) / Double(recent.count)
+    }
+
+    var smoothedUp: Double? {
+        let recent = upHistory.suffix(3)
         return recent.isEmpty ? nil : recent.reduce(0, +) / Double(recent.count)
     }
 }

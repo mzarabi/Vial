@@ -49,19 +49,21 @@ final class StatusItemController: NSObject {
         guard state != lastState else { return }
         lastState = state
         // The tubes glide when a level changes, except with Reduce Motion.
-        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if state.style.showsTubes, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             tubes.show(cpu: state.cpuLevel, memory: state.memoryLevel)
-            return
+            // While they glide the next frame picks up this state.
+            if tubes.isAnimating { return }
+        } else {
+            tubes.stop()
         }
-        tubes.stop()
         show(state)
     }
 
     private func show(_ state: MenuBarState, motion: TubeMotion? = nil) {
         let image = MenuBarImage.image(for: state, motion: motion)
         // A fixed length (rather than variableLength) stops AppKit re-laying out the menu bar
-        // item on every update. The tubes are wide enough on their own, so they get little room
-        // around them.
+        // item on every update. The image is wide enough on its own, so it gets little room
+        // around it.
         let length = image.size.width + 4
         if item.length != length { item.length = length }
         item.button?.image = image
@@ -69,14 +71,27 @@ final class StatusItemController: NSObject {
 
     /// What VoiceOver reads for the item.
     private static func spokenValue(_ store: MetricsStore) -> String {
-        let cpu = store.smoothedCPU.map { "CPU \(Format.percent($0))" } ?? ""
-        guard let attention = store.attention else { return cpu }
-        let reason = switch attention.reason {
-        case .cpu: "CPU is busy"
-        case .memory: "memory is under pressure"
-        case .thermal: "your Mac is running hot"
+        var parts: [String] = []
+        if let cpu = store.smoothedCPU { parts.append("CPU \(Format.percent(cpu))") }
+        if store.menuBarStyle.showsPercent, let memory = store.memory {
+            parts.append("memory \(Format.percent(memory.fraction))")
         }
-        return "\(cpu), needs attention: \(reason)"
+        if store.menuBarTemperature, let temperature = store.temperature {
+            parts.append("\(Int(temperature.average.rounded())) degrees")
+        }
+        if store.menuBarNetwork, let down = store.smoothedDown, let up = store.smoothedUp {
+            parts.append("download \(Format.rate(down, unit: store.networkUnit))")
+            parts.append("upload \(Format.rate(up, unit: store.networkUnit))")
+        }
+        if let attention = store.attention {
+            let reason = switch attention.reason {
+            case .cpu: "CPU is busy"
+            case .memory: "memory is under pressure"
+            case .thermal: "your Mac is running hot"
+            }
+            parts.append("needs attention: \(reason)")
+        }
+        return parts.joined(separator: ", ")
     }
 
     /// A left click toggles the panel; a right click (or Control-click) shows the menu.
