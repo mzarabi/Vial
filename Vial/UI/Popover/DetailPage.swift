@@ -14,12 +14,16 @@ struct DetailPage: View {
     var body: some View {
         let summary = store.summary(for: kind)
         VStack(spacing: 12) {
-            header(summary)
-            history(color: summary.tint ?? accent)
-            Divider()
+            Group {
+                header(summary)
+                history(color: summary.tint ?? accent)
+                Divider()
+            }
+            .padding(.horizontal, 14)
+            // Edge to edge, so the scroller runs in the margin instead of over the figures.
             apps
         }
-        .padding([.horizontal, .top], 14)
+        .padding(.top, 14)
     }
 
     private func header(_ summary: MetricSummary) -> some View {
@@ -115,8 +119,10 @@ struct DetailPage: View {
                         .padding(.top, 20)
                 }
             }
-            .padding(.bottom, 14)
+            .padding([.horizontal, .bottom], 14)
         }
+        // Keeps the scroller's end clear of the card's rounded corner.
+        .contentMargins(.bottom, 10, for: .scrollIndicators)
         .frame(maxHeight: .infinity)
     }
 }
