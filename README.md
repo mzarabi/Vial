@@ -65,7 +65,7 @@ Built in Swift and SwiftUI for macOS 26. Vial needs no permissions, makes no net
 | **Disk** | Finder's free space, IOKit for reads and writes | Decimal units, like Finder |
 | **App sizes** | Spotlight | The app itself, not its caches or documents. Only on the Disk page |
 | **Apps** | `/bin/ps` | Only while the popover is open |
-| **Apps' network use** | `/usr/bin/nettop` | Only while the Network page is open |
+| **Apps' network use** | `/usr/bin/nettop` | Only while the popover is open |
 
 The left tube's liquid shows CPU load and the right tube's shows memory "used", which sits high on a healthy Mac, so a high memory tube alone isn't an alert. Temperature has no tube of its own, since it mostly follows CPU. Alerts change the color of the tube they're about and don't move the liquid. The tubes only redraw while a level is changing, so they cost nothing at rest.
 
@@ -85,7 +85,7 @@ Opening Vial again from Finder or Spotlight also shows Settings. Vial has a Dock
 Vial needs no permissions and makes no network connections.
 
 - **Temperatures** come from the System Management Controller, which macOS doesn't document. Reading it needs no privileges. Vial looks for the CPU core sensors the first time it needs them, so if a future Mac names them differently, the row falls back to the thermal state rather than breaking.
-- **Apps' network use** comes from running `/usr/bin/nettop` every 2 seconds, only while the Network page is open. It reads counters on your Mac and connects nowhere.
+- **Apps' network use** comes from running `/usr/bin/nettop` every 2 seconds, only while the popover is open. It reads counters on your Mac and connects nowhere.
 - **The app list** comes from running `/bin/ps`, because an app without admin rights can't read system processes directly. It runs every 2 seconds, only while the popover is open.
 
 ## Build from source

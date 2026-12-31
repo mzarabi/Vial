@@ -24,6 +24,7 @@ nonisolated enum ProcessReader {
         await lines().map { group($0, cores: ProcessInfo.processInfo.activeProcessorCount) }
     }
 
+    @concurrent
     static func lines() async -> [Line]? {
         // -ww: never cut long paths short, or an app's helpers could lose their ".app/".
         await output(of: "/bin/ps", ["-A", "-ww", "-o", "pid=,%cpu=,rss=,comm="]).map(parse)

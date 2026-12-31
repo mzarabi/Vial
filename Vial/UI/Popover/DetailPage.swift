@@ -117,7 +117,7 @@ struct DetailPage: View {
             // The CPU page lists the busiest apps; this one says which part is warm.
             HeatList(heat: heat)
         case .network:
-            TrafficList(unit: store.networkUnit)
+            TrafficList(apps: store.traffic, unit: store.networkUnit)
         case .disk:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Biggest apps")

@@ -83,27 +83,17 @@ struct ProcessList: View {
     }
 }
 
-/// The apps using the network, read every 2 s while this is on screen.
+/// The apps using the network.
 struct TrafficList: View {
+    let apps: [AppTraffic]?
     let unit: NetworkUnit
-    @State private var apps: [AppTraffic]?
 
     var body: some View {
         ScrollingRows(loading: apps == nil) {
             ForEach((apps ?? []).prefix(50)) { app in
-                DetailRow(path: app.id, name: app.name, subtitle: "↑ " + Format.rate(app.rate.up, unit: unit),
-                          value: "↓ " + Format.rate(app.rate.down, unit: unit))
-            }
-        }
-        .task {
-            var reader = TrafficReader()
-            _ = await reader.read()
-            // A short first wait, so the list isn't empty for long.
-            var wait = Duration.seconds(1)
-            while !Task.isCancelled {
-                try? await Task.sleep(for: wait)
-                if let read = await reader.read(), !Task.isCancelled { apps = read }
-                wait = .seconds(2)
+                let up = app.rate.map { Format.rate($0.up, unit: unit) } ?? "–"
+                let down = app.rate.map { Format.rate($0.down, unit: unit) } ?? "–"
+                DetailRow(path: app.id, name: app.name, subtitle: "↑ " + up, value: "↓ " + down)
             }
         }
     }

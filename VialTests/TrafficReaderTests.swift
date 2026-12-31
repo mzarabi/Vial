@@ -25,10 +25,12 @@ struct TrafficReaderTests {
     }
 
     @Test func liveReadFindsTraffic() async throws {
+        let output = await TrafficReader.run()
+        let lines = await ProcessReader.lines()
         var reader = TrafficReader()
-        _ = await reader.read()
-        let apps = await reader.read()
-        #expect(try !#require(apps).isEmpty)
+        let first = reader.update(try #require(output), processes: try #require(lines))
+        #expect(!first.isEmpty)
+        #expect(first.allSatisfy { $0.rate == nil })
     }
 
     @Test func historyStopsAtAPause() {

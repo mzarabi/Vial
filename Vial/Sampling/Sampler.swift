@@ -11,18 +11,23 @@ final class Sampler {
     private var lastSample: ContinuousClock.Instant?
     private var displaysAsleep = false
 
-    /// While the popover is open it lists processes for the CPU and Memory towers and pages, which costs a
-    /// `ps` run every 2 s, so it's only done then.
+    /// While the popover is open it lists processes and their network use, which costs a `ps` and a
+    /// `nettop` run every 2 s, so it's only done then.
     var popoverOpen = false {
         didSet {
             guard popoverOpen != oldValue else { return }
-            if !popoverOpen { store.processes = nil }
+            if !popoverOpen {
+                store.processes = nil
+                store.traffic = nil
+                traffic = TrafficReader()
+            }
             restart()
             refreshProcesses()
         }
     }
 
     private var processTask: Task<Void, Never>?
+    private var traffic = TrafficReader()
     private var lastProcessRead: ContinuousClock.Instant?
     private var showsProcesses: Bool { popoverOpen }
 
@@ -92,18 +97,23 @@ final class Sampler {
         refreshProcesses()
     }
 
-    /// Lists processes at most every 2 s, never two runs at once. With no list to show yet it
-    /// reads at once, so a popover opened right after another one isn't left waiting.
+    /// Lists processes and their traffic at most every 2 s, never two runs at once. With no list
+    /// or no rates to show yet it reads at once, so a freshly opened popover isn't left waiting.
     private func refreshProcesses() {
         guard showsProcesses, processTask == nil else { return }
-        if store.processes != nil, let last = lastProcessRead, ContinuousClock.now - last < .milliseconds(1900) { return }
+        let complete = store.processes != nil && store.traffic?.first?.rate != nil
+        if complete, let last = lastProcessRead, ContinuousClock.now - last < .milliseconds(1900) { return }
         lastProcessRead = .now
         processTask = Task { [weak self] in
-            let entries = await ProcessReader.read()
+            async let listing = ProcessReader.lines()
+            async let network = TrafficReader.run()
+            let (lines, output) = await (listing, network)
             guard let self else { return }
             processTask = nil
-            if entries == nil { lastProcessRead = nil }
-            if showsProcesses, let entries { store.processes = entries }
+            if lines == nil { lastProcessRead = nil }
+            guard showsProcesses, let lines else { return }
+            store.processes = ProcessReader.group(lines, cores: ProcessInfo.processInfo.activeProcessorCount)
+            if let output { store.traffic = traffic.update(output, processes: lines) }
         }
     }
 }

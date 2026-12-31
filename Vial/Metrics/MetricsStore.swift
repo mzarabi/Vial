@@ -18,6 +18,8 @@ final class MetricsStore {
     private(set) var attention: Attention?
     /// Every app and process, while a CPU or Memory page is open; nil until the first read.
     var processes: [ProcessEntry]?
+    /// Each app's network use, while the popover is open.
+    var traffic: [AppTraffic]?
     private var attentionMonitor = AttentionMonitor()
     /// Settings that change how readings are shown or judged; `AppModel` keeps them current.
     var networkUnit = NetworkUnit.bytes
