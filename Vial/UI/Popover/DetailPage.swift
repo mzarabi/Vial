@@ -24,6 +24,10 @@ struct DetailPage: View {
             bottom
         }
         .padding(.top, 14)
+        // Clicking the open card again shrinks it back. Buttons in its list keep their own click.
+        .contentShape(.rect(cornerRadius: 18))
+        .pointerStyle(.link)
+        .onTapGesture(perform: back)
         .task {
             guard kind == .temperature else { return }
             while !Task.isCancelled {
@@ -40,31 +44,27 @@ struct DetailPage: View {
         let subvalue = summary.subvalue.map {
             Text($0).font(.callout).foregroundStyle(.secondary)
         }
-        return HStack(spacing: 8) {
-            Button(action: back) {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 26, height: 26)
-                    .background(.primary.opacity(0.08), in: .circle)
-                    .contentShape(.circle)
+        // A button for VoiceOver and Esc, which goes back a page before it closes the popover.
+        return Button(action: back) {
+            HStack(spacing: 8) {
+                Text(kind.title)
+                    .font(.headline)
+                Spacer()
+                if !trailing { subvalue }
+                Text(summary.value)
+                    .font(.title2.weight(.semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(summary.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
+                if trailing { subvalue }
             }
-            .buttonStyle(.plain)
-            // Esc goes back a page before it closes the popover.
-            .keyboardShortcut(.cancelAction)
-            .focusable(false)
-            .accessibilityLabel("Back")
-            Text(kind.title)
-                .font(.headline)
-            Spacer()
-            if !trailing { subvalue }
-            Text(summary.value)
-                .font(.title2.weight(.semibold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(summary.tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
-            if trailing { subvalue }
+            .lineLimit(1)
+            .contentShape(.rect)
         }
-        .lineLimit(1)
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .focusable(false)
+        .accessibilityHint("Back to overview")
     }
 
     // MARK: Above the line

@@ -21,7 +21,7 @@
 ▯▮         orange or red, on the tube that needs you, only when something does
 ```
 
-Click the tubes and a popover opens with everything on one screen: CPU and memory as two tall towers whose liquid rises to the load, each listing the apps using the most, then a network card, then temperature and free disk space. Click any card and it grows to fill the popover with more: graphs, a breakdown of the number, and a scrolling list: apps, or for temperature each part of the Mac. Esc or the back arrow returns. Right-click the tubes for Settings.
+Click the tubes and a popover opens with everything on one screen: CPU and memory as two tall towers whose liquid rises to the load, each listing the apps using the most, then a network card, then temperature and free disk space. Click any card and it grows to fill the popover with more: graphs, a breakdown of the number, and a scrolling list: apps, or for temperature each part of the Mac. Click it again, or press Esc, to return. Right-click the tubes for Settings.
 
 ## Why Vial
 
