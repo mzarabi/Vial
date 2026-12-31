@@ -26,7 +26,7 @@ struct PopoverView: View {
         }
         .opacity(page == nil ? 1 : 0)
         // Out of the way before the card has grown, and back as it shrinks.
-        .animation(page == nil ? .easeIn(duration: 0.18).delay(0.12) : .easeOut(duration: 0.12), value: page)
+        .animation(page == nil ? .easeIn(duration: 0.12).delay(0.08) : .easeOut(duration: 0.08), value: page)
         .allowsHitTesting(page == nil)
         .accessibilityHidden(page != nil)
         .overlay {

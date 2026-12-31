@@ -9,7 +9,7 @@ struct Overview: View {
     /// The card clicked, and where it is within the overview.
     var onSelect: (MetricKind, CGRect) -> Void = { _, _ in }
 
-    static let space = "overview"
+    nonisolated static let space = "overview"
 
     private var store: MetricsStore { model.store }
 
@@ -175,35 +175,32 @@ private struct Chip: View {
     }
 }
 
-/// A card's name, with a chevron saying it opens.
+/// A card's name.
 private struct CardTitle: View {
     let title: String
     var symbol: String?
 
     var body: some View {
-        HStack {
+        Group {
             if let symbol {
                 Label(title, systemImage: symbol)
             } else {
                 Text(title)
             }
-            Spacer()
-            Image(systemName: "chevron.right")
-                .opacity(0.5)
-                .accessibilityHidden(true)
         }
         .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
     }
 }
 
-/// Makes a card open its page: highlighted on hover, and reporting where it is for the page to
+/// Makes a card open its page: a little bigger on hover, and reporting where it is for the page to
 /// grow out of.
 private struct Openable: ViewModifier {
     let shown: Bool
     let open: (CGRect) -> Void
     @State private var hovering = false
     @State private var frame = CGRect.zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// A card's surface goes at once when the page takes it over, and comes back when the page lands.
     static func surfaceReturn(_ shown: Bool) -> Animation? {
@@ -212,11 +209,13 @@ private struct Openable: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(Color.primary.opacity(shown && hovering ? 0.05 : 0))
             .card(shown: shown, animation: Self.surfaceReturn(shown))
             .contentShape(.rect(cornerRadius: 18))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Overview.space)) } action: { frame = $0 }
+            .scaleEffect(shown && hovering ? 1.015 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovering)
             .onHover { hovering = $0 }
+            .pointerStyle(.link)
             .onTapGesture { open(frame) }
             .accessibilityAction { open(frame) }
     }

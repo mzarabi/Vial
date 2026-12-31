@@ -116,6 +116,7 @@ struct AppSizeList: View {
                 }
                 .buttonStyle(.plain)
                 .focusable(false)
+                .pointerStyle(.link)
             }
         }
         .task { apps = await AppSizeReader.read() }

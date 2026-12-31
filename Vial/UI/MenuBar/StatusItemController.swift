@@ -188,7 +188,9 @@ final class StatusItemController: NSObject {
         }
         model.sampler.popoverOpen = true
         button.highlight(true)
-        NSApp.activate()
+        // Not `activate()`: it's only a request, and macOS turns it down for a click on a menu bar
+        // item. Inactive, the panel can't change the pointer until it's clicked.
+        NSApp.activate(ignoringOtherApps: true)
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
         NSAnimationContext.runAnimationGroup { context in

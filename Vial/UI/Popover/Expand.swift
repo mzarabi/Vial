@@ -4,7 +4,7 @@ import SwiftUI
 /// or graph; at 1 it fills the overview and that has drained away. Going back fills it again. The
 /// page is laid out at full size throughout and revealed as it grows.
 struct Expand: ViewModifier, Animatable {
-    static let duration = 0.45
+    static let duration = 0.3
 
     let kind: MetricKind
     let store: MetricsStore
